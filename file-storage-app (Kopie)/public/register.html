@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Registrieren</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main>
+    <h2>Registrieren</h2>
+    <form id="registerForm">
+      <label>Benutzername<br><input name="username" required minlength="3"></label><br>
+      <label>Passwort<br><input name="password" type="password" required minlength="6"></label><br>
+      <button type="submit">Registrieren</button>
+    </form>
+    <p id="msg"></p>
+    <p><a href="/">Zurück</a> • <a href="/login.html">Login</a></p>
+  </main>
+
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const data = {
+        username: form.username.value.trim(),
+        password: form.password.value
+      };
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+      const j = await res.json();
+      const msg = document.getElementById('msg');
+      if (j.ok) {
+        msg.textContent = 'Registrierung erfolgreich. Du bist jetzt eingeloggt.';
+        setTimeout(() => location = '/dashboard.html', 600);
+      } else {
+        msg.textContent = j.error || 'Fehler';
+      }
+    });
+  </script>
+</body>
+</html>
+

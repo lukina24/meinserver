@@ -1,0 +1,7 @@
+body { font-family: Arial, sans-serif; padding: 20px; color:#222; background:#f9f9f9; }
+main { max-width:700px; margin:0 auto; background:white; padding:20px; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+h1,h2,h3 { color:#333; }
+input, button { padding:8px; margin:6px 0; }
+button { cursor:pointer; }
+a { color:#06c; text-decoration:none; }
+

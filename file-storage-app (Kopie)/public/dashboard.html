@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Dashboard – Datei Speicher</title>
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    #filesList li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>📁 Dashboard</h2>
+    <div id="userInfo"></div>
+
+    <section>
+      <h3>🔼 Dateien hochladen</h3>
+      <form id="uploadForm">
+        <!-- Mehrere Dateien erlaubt -->
+        <input type="file" name="file" multiple required>
+        <button type="submit">Hochladen</button>
+      </form>
+      <div id="uploadMsg"></div>
+    </section>
+
+    <section>
+      <h3>📂 Meine Dateien</h3>
+      <ul id="filesList"></ul>
+    </section>
+
+    <p><button id="logoutBtn">Logout</button></p>
+  </main>
+
+  <script>
+    async function loadMe() {
+      const r = await fetch('/api/me');
+      const j = await r.json();
+      if (!j.loggedIn) {
+        location = '/login.html';
+        return;
+      }
+      document.getElementById('userInfo').textContent = 'Angemeldet als: ' + j.username;
+      loadFiles();
+    }
+
+    async function loadFiles() {
+      const r = await fetch('/api/files');
+      const j = await r.json();
+      const ul = document.getElementById('filesList');
+      ul.innerHTML = '';
+      if (!j.ok) {
+        ul.textContent = 'Fehler beim Laden';
+        return;
+      }
+      if (j.files.length === 0) {
+        ul.textContent = 'Keine Dateien hochgeladen.';
+        return;
+      }
+
+      j.files.forEach(f => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          ${escapeHtml(f.original_name)} — ${Math.round(f.size / 1024)} KB 
+          <a href="/api/files/${f.id}/download">[Download]</a>
+          <button data-id="${f.id}" class="delBtn">🗑️ Löschen</button>
+        `;
+        ul.appendChild(li);
+      });
+
+      document.querySelectorAll('.delBtn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const id = e.target.dataset.id;
+          if (!confirm('Wirklich löschen?')) return;
+          const res = await fetch('/api/files/' + id, { method: 'DELETE' });
+          const j = await res.json();
+          if (j.ok) loadFiles();
+          else alert('Fehler beim Löschen');
+        });
+      });
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, ch => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+      ));
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const j = await res.json();
+      const m = document.getElementById('uploadMsg');
+      if (j.ok) {
+        m.textContent = `✅ ${j.count} Datei(en) erfolgreich hochgeladen.`;
+        loadFiles();
+      } else {
+        m.textContent = '❌ Fehler: ' + (j.error || 'Upload fehlgeschlagen');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      location = '/';
+    });
+
+    loadMe();
+  </script>
+</body>
+</html>
+
